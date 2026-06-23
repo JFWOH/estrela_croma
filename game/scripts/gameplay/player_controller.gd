@@ -11,6 +11,7 @@ const GRAVITY = 1500.0
 var progression: ProgressionManager
 var combatant: Combatant
 var facing_right: bool = true
+var last_safe_position: Vector2 = Vector2.ZERO
 
 @onready var hitboxes_pivot: Node2D = $HitboxesPivot
 @onready var basic_attack_hitbox: Area2D = $HitboxesPivot/BasicAttackHitbox
@@ -25,6 +26,9 @@ func _ready() -> void:
 	# Conforme diretriz 3, isso é local e não altera contratos globais
 	if progression.abilities.has("coral_fire"):
 		progression.abilities["coral_fire"].unlocked = true
+	
+	last_safe_position = global_position
+	EventBus.temporal_layer_changed.connect(_on_temporal_layer_changed)
 
 func _physics_process(delta: float) -> void:
 	# Gravidade
@@ -51,6 +55,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, SPEED)
 
 	move_and_slide()
+	
+	# Atualiza a última posição segura no chão se não estiver colidindo
+	if is_on_floor() and not test_move(global_transform, Vector2.ZERO):
+		last_safe_position = global_position
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("attack_primary"):
@@ -134,3 +142,14 @@ func _spawn_fire_visual() -> void:
 	tween.tween_property(fire, "width", 0.0, 0.2)
 	tween.parallel().tween_property(fire, "modulate:a", 0.0, 0.2)
 	tween.tween_callback(fire.queue_free)
+
+func _on_temporal_layer_changed(new_layer: String) -> void:
+	# Aguarda a atualização física síncrona (próximo frame físico)
+	await get_tree().physics_frame
+	
+	# Se o player estiver sobreposto com um colisor, realiza o fallback
+	if test_move(global_transform, Vector2.ZERO):
+		global_position = last_safe_position
+		velocity = Vector2.ZERO
+		EventBus.player_temporal_fallback.emit(last_safe_position)
+		print("[PlayerController] Travamento detectado. Reposicionado para fallback em: ", last_safe_position)

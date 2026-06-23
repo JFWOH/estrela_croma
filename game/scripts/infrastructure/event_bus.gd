@@ -23,3 +23,8 @@ signal dialogue_finished(sequence_id: String)
 # --- Sinais de Cena e Navegação (scene_contract) ---
 signal scene_transition_requested(from_scene: String, to_scene: String, payload: Dictionary)
 signal scene_transition_completed(to_scene: String)
+
+# --- Sinais de Anomalia Temporal (time_anomaly_contract) ---
+signal temporal_layer_changed(new_layer: String)
+signal player_temporal_fallback(fallback_position: Vector2)
+

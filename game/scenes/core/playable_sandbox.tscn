@@ -1,11 +1,15 @@
-[gd_scene load_steps=5 format=3 uid="uid://f515v3x7y8j"]
+[gd_scene load_steps=6 format=3 uid="uid://f515v3x7y8j"]
 
 [ext_resource type="PackedScene" uid="uid://c515v3x7y8g" path="res://scenes/characters/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://d515v3x7y8h" path="res://scenes/characters/dummy_target.tscn" id="2_dummy"]
 [ext_resource type="PackedScene" uid="uid://e515v3x7y8i" path="res://scenes/ui/debug_overlay.tscn" id="3_overlay"]
+[ext_resource type="Script" path="res://scripts/gameplay/temporal_object.gd" id="4_temporal_object"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(1280, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(200, 40)
 
 [node name="PlayableSandbox" type="Node2D"]
 
@@ -18,6 +22,40 @@ shape = SubResource("RectangleShape2D_floor")
 [node name="Polygon2D" type="Polygon2D" parent="Floor"]
 color = Color(0.4, 0.4, 0.4, 1)
 polygon = PackedVector2Array(-640, -20, 640, -20, 640, 20, -640, 20)
+
+[node name="PastPlatform" type="Node2D" parent="."]
+position = Vector2(500, 500)
+script = ExtResource("4_temporal_object")
+temporal_mode = "past_only"
+
+[node name="StaticBody2D" type="StaticBody2D" parent="PastPlatform"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PastPlatform/StaticBody2D"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="ColorRect" type="ColorRect" parent="PastPlatform/StaticBody2D"]
+offset_left = -100.0
+offset_top = -20.0
+offset_right = 100.0
+offset_bottom = 20.0
+color = Color(0.1, 0.6, 0.8, 0.7)
+
+[node name="PresentPlatform" type="Node2D" parent="."]
+position = Vector2(750, 400)
+script = ExtResource("4_temporal_object")
+temporal_mode = "present_echo_only"
+
+[node name="StaticBody2D" type="StaticBody2D" parent="PresentPlatform"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PresentPlatform/StaticBody2D"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="ColorRect" type="ColorRect" parent="PresentPlatform/StaticBody2D"]
+offset_left = -100.0
+offset_top = -20.0
+offset_right = 100.0
+offset_bottom = 20.0
+color = Color(0.9, 0.5, 0.1, 0.7)
 
 [node name="Player" parent="." groups=["player"] instance=ExtResource("1_player")]
 position = Vector2(300, 628)

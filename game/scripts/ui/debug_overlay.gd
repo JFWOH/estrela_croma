@@ -9,6 +9,7 @@ extends CanvasLayer
 var _player: Node2D = null
 var _dummy: Node2D = null
 var pause_label: Label = null
+var temporal_label: Label = null
 
 # --- SISTEMA DE PAUSA TEMPORÁRIO (SANDBOX) ---
 # Nota: Implementado no DebugOverlay para a Sandbox 0.1 como solução temporária.
@@ -28,6 +29,17 @@ func _ready() -> void:
 	pause_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_label.add_theme_color_override("font_color", Color.YELLOW)
 	$Panel/VBoxContainer.add_child(pause_label)
+	
+	# Cria dinamicamente o label de camada temporal no container
+	temporal_label = Label.new()
+	temporal_label.text = "CAMADA: PRESENT_ECHO"
+	temporal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	temporal_label.add_theme_color_override("font_color", Color.CYAN)
+	$Panel/VBoxContainer.add_child(temporal_label)
+	
+	# Escuta novos sinais do EventBus
+	EventBus.temporal_layer_changed.connect(_on_temporal_layer_changed)
+	EventBus.player_temporal_fallback.connect(_on_player_temporal_fallback)
 	
 	# Busca referências no próximo frame
 	call_deferred("_find_nodes")
@@ -61,6 +73,7 @@ func _update_pause_display(paused: bool) -> void:
 func _process(_delta: float) -> void:
 	_update_hp_display()
 	_update_cooldown_display()
+	_update_temporal_display()
 
 func _update_hp_display() -> void:
 	if not hp_label:
@@ -103,3 +116,16 @@ func _on_ability_unlocked(ability_id: String) -> void:
 func _on_debug_message_emitted(msg: String) -> void:
 	if last_event_label:
 		last_event_label.text = "Último Evento: %s" % msg
+
+func _update_temporal_display() -> void:
+	if temporal_label and has_node("/root/TemporalLayerController"):
+		var controller = get_node("/root/TemporalLayerController")
+		temporal_label.text = "CAMADA: %s" % controller.get_layer_string().to_upper()
+
+func _on_temporal_layer_changed(new_layer: String) -> void:
+	if last_event_label:
+		last_event_label.text = "Último Evento: Camada alterada para '%s'" % new_layer
+
+func _on_player_temporal_fallback(fallback_pos: Vector2) -> void:
+	if last_event_label:
+		last_event_label.text = "Último Evento: Player reposicionado para %.1f, %.1f (Fallback)" % [fallback_pos.x, fallback_pos.y]
