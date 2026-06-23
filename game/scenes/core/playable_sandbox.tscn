@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3 uid="uid://f515v3x7y8j"]
+
+[ext_resource type="PackedScene" uid="uid://c515v3x7y8g" path="res://scenes/characters/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://d515v3x7y8h" path="res://scenes/characters/dummy_target.tscn" id="2_dummy"]
+[ext_resource type="PackedScene" uid="uid://e515v3x7y8i" path="res://scenes/ui/debug_overlay.tscn" id="3_overlay"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1280, 40)
+
+[node name="PlayableSandbox" type="Node2D"]
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(640, 680)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="Polygon2D" type="Polygon2D" parent="Floor"]
+color = Color(0.4, 0.4, 0.4, 1)
+polygon = PackedVector2Array(-640, -20, 640, -20, 640, 20, -640, 20)
+
+[node name="Player" parent="." groups=["player"] instance=ExtResource("1_player")]
+position = Vector2(300, 628)
+
+[node name="DummyTarget" parent="." instance=ExtResource("2_dummy")]
+position = Vector2(800, 628)
+
+[node name="DebugOverlay" parent="." instance=ExtResource("3_overlay")]

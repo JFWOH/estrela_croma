@@ -1,0 +1,105 @@
+# debug_overlay.gd
+# HUD de diagnóstico e depuração em tempo real para a sandbox.
+extends CanvasLayer
+
+@onready var hp_label: Label = $Panel/VBoxContainer/HPLabel
+@onready var cooldown_label: Label = $Panel/VBoxContainer/CooldownLabel
+@onready var last_event_label: Label = $Panel/VBoxContainer/LastEventLabel
+
+var _player: Node2D = null
+var _dummy: Node2D = null
+var pause_label: Label = null
+
+# --- SISTEMA DE PAUSA TEMPORÁRIO (SANDBOX) ---
+# Nota: Implementado no DebugOverlay para a Sandbox 0.1 como solução temporária.
+# Futuramente deve ser movido para PauseController ou GameStateController.
+func _ready() -> void:
+	# Define process_mode como Always para continuar rodando e processando inputs durante a pausa
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	# Associa aos sinais de escuta globais no EventBus
+	EventBus.damage_applied.connect(_on_damage_applied)
+	EventBus.combatant_defeated.connect(_on_combatant_defeated)
+	EventBus.ability_unlocked.connect(_on_ability_unlocked)
+	
+	# Cria dinamicamente o label de pausa no container para manter o tscn limpo
+	pause_label = Label.new()
+	pause_label.text = "ESTADO: RODANDO"
+	pause_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_label.add_theme_color_override("font_color", Color.YELLOW)
+	$Panel/VBoxContainer.add_child(pause_label)
+	
+	# Busca referências no próximo frame
+	call_deferred("_find_nodes")
+
+func _find_nodes() -> void:
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		_player = players[0]
+		if _player.has_signal("debug_message_emitted"):
+			_player.debug_message_emitted.connect(_on_debug_message_emitted)
+		
+	var dummies = get_tree().get_nodes_in_group("dummies")
+	if dummies.size() > 0:
+		_dummy = dummies[0]
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		var is_paused = !get_tree().paused
+		get_tree().paused = is_paused
+		_update_pause_display(is_paused)
+
+func _update_pause_display(paused: bool) -> void:
+	if pause_label:
+		if paused:
+			pause_label.text = "ESTADO: PAUSADO (Pressione ESC ou P para continuar)"
+			pause_label.add_theme_color_override("font_color", Color.RED)
+		else:
+			pause_label.text = "ESTADO: RODANDO"
+			pause_label.add_theme_color_override("font_color", Color.YELLOW)
+
+func _process(_delta: float) -> void:
+	_update_hp_display()
+	_update_cooldown_display()
+
+func _update_hp_display() -> void:
+	if not hp_label:
+		return
+	if is_instance_valid(_dummy) and _dummy.get("combatant") != null:
+		var combatant = _dummy.combatant
+		var status = "DERROTADO" if combatant.is_defeated else "VIVO"
+		hp_label.text = "Dummy HP: %.1f / %.1f [%s]" % [combatant.hp, combatant.max_hp, status]
+	else:
+		hp_label.text = "Dummy HP: N/A"
+
+func _update_cooldown_display() -> void:
+	if not cooldown_label:
+		return
+	if is_instance_valid(_player) and _player.get("progression") != null:
+		var progression = _player.progression
+		if progression.abilities.has("coral_fire"):
+			var ability = progression.abilities["coral_fire"]
+			var current_time = Time.get_ticks_msec() / 1000.0
+			if ability.can_use(current_time):
+				cooldown_label.text = "Habilidade Coral/Fogo: PRONTA (Pressione K ou X)"
+			else:
+				var time_left = maxf(0.0, ability.cooldown - (current_time - ability.last_used_time))
+				cooldown_label.text = "Habilidade Coral/Fogo: Recarregando... (%.1fs)" % time_left
+	else:
+		cooldown_label.text = "Habilidade Coral/Fogo: N/A"
+
+func _on_damage_applied(source: String, target: String, amount: float, element: String, _kb: Vector2, _crit: bool) -> void:
+	if last_event_label:
+		last_event_label.text = "Último Evento: %s causou %.1f de dano (%s) em %s" % [source, amount, element, target]
+
+func _on_combatant_defeated(combatant_id: String) -> void:
+	if last_event_label:
+		last_event_label.text = "Último Evento: Combatente '%s' foi derrotado!" % combatant_id
+
+func _on_ability_unlocked(ability_id: String) -> void:
+	if last_event_label:
+		last_event_label.text = "Último Evento: Habilidade '%s' foi desbloqueada!" % ability_id
+
+func _on_debug_message_emitted(msg: String) -> void:
+	if last_event_label:
+		last_event_label.text = "Último Evento: %s" % msg

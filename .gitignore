@@ -1,0 +1,21 @@
+# Godot 4+ specific ignores
+.godot/
+
+# Godot 3 specific ignores
+.import/
+
+# Imported translations
+*.translation
+
+# Mono/C# specific ignores
+.mono/
+data_*/
+mono_crash_*.json
+
+# Export presets (contains sensitive export configuration)
+export_presets.cfg
+
+# System / IDE specific
+.DS_Store
+Thumbs.db
+*.tmp

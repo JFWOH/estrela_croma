@@ -1,0 +1,39 @@
+[gd_scene load_steps=6 format=3 uid="uid://c515v3x7y8g"]
+
+[ext_resource type="Script" path="res://scripts/gameplay/player_controller.gd" id="1_a7y8g"]
+[ext_resource type="Script" path="res://scripts/gameplay/hitbox.gd" id="2_hitbox"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_b8y"]
+size = Vector2(48, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_basic"]
+size = Vector2(80, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fire"]
+size = Vector2(200, 32)
+
+[node name="Player" type="CharacterBody2D"]
+script = ExtResource("1_a7y8g")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_b8y")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+color = Color(0.2, 0.4, 0.8, 1)
+polygon = PackedVector2Array(-24, -32, 24, -32, 24, 32, -24, 32)
+
+[node name="HitboxesPivot" type="Node2D" parent="."]
+
+[node name="BasicAttackHitbox" type="Area2D" parent="HitboxesPivot"]
+script = ExtResource("2_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxesPivot/BasicAttackHitbox"]
+position = Vector2(40, 0)
+shape = SubResource("RectangleShape2D_basic")
+
+[node name="FireAbilityHitbox" type="Area2D" parent="HitboxesPivot"]
+script = ExtResource("2_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxesPivot/FireAbilityHitbox"]
+position = Vector2(100, 0)
+shape = SubResource("RectangleShape2D_fire")

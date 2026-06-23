@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3 uid="uid://d515v3x7y8h"]
+
+[ext_resource type="Script" path="res://scripts/gameplay/dummy_target.gd" id="1_a7y8h"]
+[ext_resource type="Script" path="res://scripts/gameplay/hurtbox.gd" id="2_hurtbox"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_c8y"]
+size = Vector2(64, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
+size = Vector2(64, 64)
+
+[node name="DummyTarget" type="CharacterBody2D" groups=["dummies"]]
+script = ExtResource("1_a7y8h")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_c8y")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+color = Color(0.8, 0.2, 0.2, 1)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="Hurtbox" type="Area2D" parent="."]
+script = ExtResource("2_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_hurt")
