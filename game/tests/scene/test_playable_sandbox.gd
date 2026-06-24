@@ -21,6 +21,12 @@ func test_sandbox_scene_compiles_and_instantiates() -> void:
 	var overlay_node = sandbox_instance.get_node_or_null("DebugOverlay")
 	assert_not_null(overlay_node, "O nó 'DebugOverlay' deve estar presente na cena")
 	
+	var duel_node = sandbox_instance.get_node_or_null("DuelController")
+	assert_not_null(duel_node, "O nó 'DuelController' deve estar presente na cena")
+	
+	var lysia_node = sandbox_instance.get_node_or_null("LysiaRival")
+	assert_not_null(lysia_node, "O nó 'LysiaRival' deve estar presente na cena")
+	
 	# Libera a cena instanciada da memória
 	sandbox_instance.free()
 

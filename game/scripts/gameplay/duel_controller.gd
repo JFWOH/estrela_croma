@@ -1,0 +1,97 @@
+# duel_controller.gd
+# Controlador de cena para orquestrar duelos e evolução da rivalidade.
+extends Node
+class_name DuelController
+
+var active_duel_id: String = ""
+var last_winner: String = "N/A"
+var rivalry_state: RivalryState
+
+func _ready() -> void:
+	add_to_group("duel_controller")
+	rivalry_state = RivalryState.new()
+	
+	if EventBus.has_signal("combatant_defeated"):
+		EventBus.combatant_defeated.connect(_on_combatant_defeated)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if active_duel_id != "":
+		return
+		
+	if event.is_action_pressed("interact"):
+		var players = get_tree().get_nodes_in_group("player")
+		var rivals = get_tree().get_nodes_in_group("rivals")
+		if players.size() > 0 and rivals.size() > 0:
+			var player = players[0]
+			var lysia = rivals[0]
+			var dist = player.global_position.distance_to(lysia.global_position)
+			# Distância limite de 120px correspondente ao raio de interação de Lysia
+			if dist <= 120.0:
+				start_duel("sandbox_duel")
+
+func start_duel(duel_id: String) -> void:
+	if active_duel_id != "":
+		return
+		
+	active_duel_id = duel_id
+	EventBus.duel_started.emit(duel_id)
+	print("[DuelController] Duelo iniciado: ", duel_id)
+	
+	# Habilita a IA de Lysia
+	var rivals = get_tree().get_nodes_in_group("rivals")
+	if rivals.size() > 0:
+		var lysia = rivals[0]
+		if lysia.has_method("enable_ia"):
+			lysia.enable_ia(true)
+
+func end_duel(winner: String) -> void:
+	if active_duel_id == "":
+		return
+		
+	var old_duel_id = active_duel_id
+	active_duel_id = ""
+	last_winner = winner
+	
+	# Desabilita a IA de Lysia
+	var rivals = get_tree().get_nodes_in_group("rivals")
+	if rivals.size() > 0:
+		var lysia = rivals[0]
+		if lysia.has_method("enable_ia"):
+			lysia.enable_ia(false)
+			
+	# Restaura o HP de ambos os combatentes
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		var player = players[0]
+		if player.get("combatant") != null:
+			player.combatant.reset_to_full_health()
+			
+	if rivals.size() > 0:
+		var lysia = rivals[0]
+		if lysia.get("combatant") != null:
+			lysia.combatant.reset_to_full_health()
+			
+	# Processa evolução de rivalidade e recompensas
+	var reward_id = ""
+	if winner == "kael":
+		reward_id = "reward_lysia_defeated"
+		var reward_granted = rivalry_state.grant_reward(reward_id)
+		
+		if rivalry_state.current_state == RivalryState.STATE_HOSTILE:
+			rivalry_state.transition_to(RivalryState.STATE_COMPETITIVE)
+			
+		if not reward_granted:
+			# Se já foi concedida nesta sessão, não repassa no evento
+			reward_id = ""
+			
+	EventBus.duel_finished.emit(winner, reward_id)
+	print("[DuelController] Duelo finalizado. Vencedor: %s, Recompensa: %s" % [winner, reward_id])
+
+func _on_combatant_defeated(combatant_id: String) -> void:
+	if active_duel_id == "":
+		return
+		
+	if combatant_id == "kael":
+		end_duel("lysia")
+	elif combatant_id == "lysia":
+		end_duel("kael")

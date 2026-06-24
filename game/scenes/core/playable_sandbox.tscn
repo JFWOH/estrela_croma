@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://d515v3x7y8h" path="res://scenes/characters/dummy_target.tscn" id="2_dummy"]
 [ext_resource type="PackedScene" uid="uid://e515v3x7y8i" path="res://scenes/ui/debug_overlay.tscn" id="3_overlay"]
 [ext_resource type="Script" path="res://scripts/gameplay/temporal_object.gd" id="4_temporal_object"]
+[ext_resource type="PackedScene" uid="uid://b515v3x7y8f" path="res://scenes/characters/lysia_rival.tscn" id="5_lysia"]
+[ext_resource type="Script" path="res://scripts/gameplay/duel_controller.gd" id="6_duel_controller"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(1280, 40)
@@ -64,3 +66,9 @@ position = Vector2(300, 628)
 position = Vector2(800, 628)
 
 [node name="DebugOverlay" parent="." instance=ExtResource("3_overlay")]
+
+[node name="DuelController" type="Node" parent="."]
+script = ExtResource("6_duel_controller")
+
+[node name="LysiaRival" parent="." instance=ExtResource("5_lysia")]
+position = Vector2(1000, 628)

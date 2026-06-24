@@ -25,11 +25,12 @@ static func resolve_basic_attack(attacker: Node2D, target_group: String, attack_
 	# Verifica as áreas sobrepostas na física
 	var overlapping_areas = attack_hitbox.get_overlapping_areas()
 
-	# Filtra apenas por Hurtboxes válidas
+	# Filtra apenas por Hurtboxes válidas (ignorando a do próprio atacante)
 	var hurtboxes: Array = []
 	for area in overlapping_areas:
 		if area is Hurtbox:
-			hurtboxes.append(area)
+			if area.get_combatant_owner() != attacker:
+				hurtboxes.append(area)
 			
 	if hurtboxes.size() == 0:
 		result.error_code = "out_of_range"
@@ -90,11 +91,12 @@ static func resolve_ability(attacker: Node2D, ability_id: String, progression: P
 		
 	var overlapping_areas = attack_hitbox.get_overlapping_areas()
 
-	# Filtra por Hurtboxes válidas
+	# Filtra por Hurtboxes válidas (ignorando a do próprio atacante)
 	var hurtboxes: Array = []
 	for area in overlapping_areas:
 		if area is Hurtbox:
-			hurtboxes.append(area)
+			if area.get_combatant_owner() != attacker:
+				hurtboxes.append(area)
 			
 	if hurtboxes.size() == 0:
 		result.error_code = "out_of_range"

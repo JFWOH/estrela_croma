@@ -59,3 +59,10 @@ func take_damage(event: DamageEvent, current_time: float) -> bool:
 			EventBus.combatant_defeated.emit(id)
 			
 	return true
+
+# Restaura a vida do combatente ao máximo e limpa o estado de derrota
+func reset_to_full_health() -> void:
+	hp = max_hp
+	is_defeated = false
+	last_hit_time = -9999.0
+

@@ -22,10 +22,23 @@ func _ready() -> void:
 	progression = ProgressionManager.new()
 	combatant = Combatant.new("kael", 100.0, 0.5)
 	
+	add_to_group("player")
+	
 	# Desbloqueio explícito da habilidade Coral/Fogo para a sandbox
 	# Conforme diretriz 3, isso é local e não altera contratos globais
 	if progression.abilities.has("coral_fire"):
 		progression.abilities["coral_fire"].unlocked = true
+	
+	# Criar Hurtbox dinamicamente para Kael
+	var hurtbox_node = Hurtbox.new()
+	hurtbox_node.name = "Hurtbox"
+	hurtbox_node.combatant_owner = self
+	var shape_node = CollisionShape2D.new()
+	var rect_shape = RectangleShape2D.new()
+	rect_shape.size = Vector2(48, 64)
+	shape_node.shape = rect_shape
+	hurtbox_node.add_child(shape_node)
+	add_child(hurtbox_node)
 	
 	last_safe_position = global_position
 	EventBus.temporal_layer_changed.connect(_on_temporal_layer_changed)
@@ -66,13 +79,31 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ability_primary"):
 		_perform_fire_ability()
 
+# Ponto de entrada de aplicação de dano lógico chamado pela Hurtbox
+func apply_damage(event: DamageEvent, current_time: float) -> void:
+	if combatant.take_damage(event, current_time):
+		_flash_effect()
+
+func _flash_effect() -> void:
+	var polygon = get_node_or_null("Polygon2D")
+	if not polygon:
+		return
+	polygon.color = Color.WHITE
+	await get_tree().create_timer(0.1).timeout
+	if is_instance_valid(self) and not combatant.is_defeated:
+		polygon.color = Color(0.2, 0.4, 0.8, 1) # Retorna ao azul do Kael
+
 # Aplica dano básico (físico/none) via ActionResolver usando a Hitbox física
 func _perform_basic_attack() -> void:
 	var current_time = Time.get_ticks_msec() / 1000.0
 	print("[Player] Ataque básico disparado.")
 	_spawn_melee_visual()
 	
-	var result = ActionResolver.resolve_basic_attack(self, "dummies", basic_attack_hitbox, current_time)
+	var target_group = "dummies"
+	if get_tree().get_nodes_in_group(target_group).size() == 0:
+		target_group = "rivals"
+		
+	var result = ActionResolver.resolve_basic_attack(self, target_group, basic_attack_hitbox, current_time)
 	
 	if not result.success:
 		debug_message_emitted.emit("Ataque Básico falhou: %s" % result.error_code)
@@ -88,7 +119,12 @@ func _perform_basic_attack() -> void:
 # Aplica dano de fogo via ActionResolver caso cooldown permita usando a Hitbox física
 func _perform_fire_ability() -> void:
 	var current_time = Time.get_ticks_msec() / 1000.0
-	var result = ActionResolver.resolve_ability(self, "coral_fire", progression, "dummies", fire_ability_hitbox, current_time)
+	
+	var target_group = "dummies"
+	if get_tree().get_nodes_in_group(target_group).size() == 0:
+		target_group = "rivals"
+		
+	var result = ActionResolver.resolve_ability(self, "coral_fire", progression, target_group, fire_ability_hitbox, current_time)
 	
 	if not result.success:
 		if result.error_code == "on_cooldown":

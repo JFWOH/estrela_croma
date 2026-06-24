@@ -22,7 +22,7 @@
 | REQ-001 | Coletar fragmentos | fragment_contract | coleta/desbloqueio | Sim | Implementado (Domínio + Testes) |
 | REQ-002 | Habilidade Coral/Fogo | ability_contract | unlock/execute/cooldown | Sim | Implementado (Domínio + Testes) |
 | REQ-003 | Combate base | combat_contract | dano/derrota/i-frame | Sim | Implementado (Domínio + Testes) |
-| REQ-004 | Rivalidade com Lysia | rivalry_contract | duelo/estado/recompensa | Sim | Pendente |
+| REQ-004 | Rivalidade com Lysia | rivalry_contract | duelo/estado/recompensa | Sim | Implementado Parcialmente (Duel Sandbox 0.4 + testes) |
 | REQ-005 | Anomalia temporal | time_anomaly_contract | troca de camada | Sim | Implementado Parcialmente (Sandbox 0.3 + testes) |
 | REQ-006 | Input base | input_contract | ações/remap | Sim | Implementado Parcialmente (InputMap + Sandbox + testes) |
 | REQ-007 | Acessibilidade mínima | accessibility_contract | settings/texto/cor | Sim | Parcial |

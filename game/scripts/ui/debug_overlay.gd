@@ -10,6 +10,9 @@ var _player: Node2D = null
 var _dummy: Node2D = null
 var pause_label: Label = null
 var temporal_label: Label = null
+var rivalry_label: Label = null
+var duel_label: Label = null
+var winner_label: Label = null
 
 # --- SISTEMA DE PAUSA TEMPORÁRIO (SANDBOX) ---
 # Nota: Implementado no DebugOverlay para a Sandbox 0.1 como solução temporária.
@@ -36,6 +39,25 @@ func _ready() -> void:
 	temporal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	temporal_label.add_theme_color_override("font_color", Color.CYAN)
 	$Panel/VBoxContainer.add_child(temporal_label)
+	
+	# Cria dinamicamente labels de duelo e rivalidade
+	rivalry_label = Label.new()
+	rivalry_label.text = "RIVALIDADE: HOSTILE"
+	rivalry_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rivalry_label.add_theme_color_override("font_color", Color.MEDIUM_PURPLE)
+	$Panel/VBoxContainer.add_child(rivalry_label)
+	
+	duel_label = Label.new()
+	duel_label.text = "DUELO ATIVO: N/A"
+	duel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	duel_label.add_theme_color_override("font_color", Color.CORAL)
+	$Panel/VBoxContainer.add_child(duel_label)
+	
+	winner_label = Label.new()
+	winner_label.text = "VENCEDOR ÚLTIMO DUELO: N/A"
+	winner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	winner_label.add_theme_color_override("font_color", Color.GREEN_YELLOW)
+	$Panel/VBoxContainer.add_child(winner_label)
 	
 	# Escuta novos sinais do EventBus
 	EventBus.temporal_layer_changed.connect(_on_temporal_layer_changed)
@@ -74,6 +96,17 @@ func _process(_delta: float) -> void:
 	_update_hp_display()
 	_update_cooldown_display()
 	_update_temporal_display()
+	_update_rivalry_display()
+
+func _update_rivalry_display() -> void:
+	var ctrl = get_tree().get_first_node_in_group("duel_controller")
+	if ctrl:
+		if rivalry_label and ctrl.rivalry_state:
+			rivalry_label.text = "RIVALIDADE: %s" % ctrl.rivalry_state.current_state.to_upper()
+		if duel_label:
+			duel_label.text = "DUELO ATIVO: %s" % ("N/A" if ctrl.active_duel_id == "" else ctrl.active_duel_id)
+		if winner_label:
+			winner_label.text = "VENCEDOR ÚLTIMO DUELO: %s" % ctrl.last_winner.to_upper()
 
 func _update_hp_display() -> void:
 	if not hp_label:
