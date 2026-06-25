@@ -12,6 +12,9 @@ var progression: ProgressionManager
 var combatant: Combatant
 var facing_right: bool = true
 var last_safe_position: Vector2 = Vector2.ZERO
+var _check_temporal_collision: bool = false
+var _physics_freeze_frames: int = 0
+var _is_dying: bool = false
 
 @onready var hitboxes_pivot: Node2D = $HitboxesPivot
 @onready var basic_attack_hitbox: Area2D = $HitboxesPivot/BasicAttackHitbox
@@ -29,24 +32,39 @@ func _ready() -> void:
 	if progression.abilities.has("coral_fire"):
 		progression.abilities["coral_fire"].unlocked = true
 	
-	# Criar Hurtbox dinamicamente para Kael
-	var hurtbox_node = Hurtbox.new()
-	hurtbox_node.name = "Hurtbox"
-	hurtbox_node.combatant_owner = self
-	var shape_node = CollisionShape2D.new()
-	var rect_shape = RectangleShape2D.new()
-	rect_shape.size = Vector2(48, 64)
-	shape_node.shape = rect_shape
-	hurtbox_node.add_child(shape_node)
-	add_child(hurtbox_node)
+	if has_node("Hurtbox"):
+		$Hurtbox.combatant_owner = self
 	
 	last_safe_position = global_position
 	EventBus.temporal_layer_changed.connect(_on_temporal_layer_changed)
+	if EventBus.has_signal("combatant_defeated"):
+		EventBus.combatant_defeated.connect(_on_combatant_defeated)
 
 func _physics_process(delta: float) -> void:
+	# Congelamento temporário para sincronização física deferred da transição temporal
+	if _physics_freeze_frames > 0:
+		_physics_freeze_frames -= 1
+		velocity = Vector2.ZERO
+		
+		# No último frame de freeze, executa o teste de colisão
+		if _physics_freeze_frames == 0 and _check_temporal_collision:
+			_check_temporal_collision = false
+			var test_res = test_move(global_transform, Vector2.ZERO, null, 0.08, true)
+			if test_res:
+				global_position = last_safe_position
+				velocity = Vector2.ZERO
+				EventBus.player_temporal_fallback.emit(last_safe_position)
+				print("[PlayerController] Travamento detectado no frame físico. Reposicionado para fallback em: ", last_safe_position)
+		return
+
 	# Gravidade
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
+
+	if combatant.is_defeated or _is_dying:
+		velocity.x = move_toward(velocity.x, 0.0, SPEED)
+		move_and_slide()
+		return
 
 	# Pulo
 	if Input.is_action_just_pressed("jump") and is_on_floor():
@@ -74,6 +92,8 @@ func _physics_process(delta: float) -> void:
 		last_safe_position = global_position
 
 func _input(event: InputEvent) -> void:
+	if combatant.is_defeated or _is_dying:
+		return
 	if event.is_action_pressed("attack_primary"):
 		_perform_basic_attack()
 	elif event.is_action_pressed("ability_primary"):
@@ -81,17 +101,40 @@ func _input(event: InputEvent) -> void:
 
 # Ponto de entrada de aplicação de dano lógico chamado pela Hurtbox
 func apply_damage(event: DamageEvent, current_time: float) -> void:
+	if _is_dying or combatant.is_defeated:
+		return
 	if combatant.take_damage(event, current_time):
 		_flash_effect()
 
 func _flash_effect() -> void:
-	var polygon = get_node_or_null("Polygon2D")
-	if not polygon:
+	var poly = get_node_or_null("Polygon2D")
+	if not poly:
 		return
-	polygon.color = Color.WHITE
-	await get_tree().create_timer(0.1).timeout
+	poly.color = Color.WHITE
+	poly.scale = Vector2(1.15, 1.15)
+	var tween = create_tween()
+	tween.tween_property(poly, "scale", Vector2(1.0, 1.0), 0.1)
+	tween.parallel().tween_property(poly, "color", Color(0.2, 0.4, 0.8, 1), 0.15)
+
+func _on_combatant_defeated(combatant_id: String) -> void:
+	if combatant_id == "kael":
+		_trigger_defeat_sequence()
+
+func _trigger_defeat_sequence() -> void:
+	_is_dying = true
+	var poly = get_node_or_null("Polygon2D")
+	if poly:
+		var tween = create_tween()
+		tween.tween_property(poly, "rotation_degrees", 90.0, 0.25)
+		tween.parallel().tween_property(poly, "color", Color(0.3, 0.3, 0.35, 1), 0.25)
+	
+	await get_tree().create_timer(1.5).timeout
+	
+	_is_dying = false
 	if is_instance_valid(self) and not combatant.is_defeated:
-		polygon.color = Color(0.2, 0.4, 0.8, 1) # Retorna ao azul do Kael
+		if poly:
+			poly.rotation_degrees = 0.0
+			poly.color = Color(0.2, 0.4, 0.8, 1)
 
 # Aplica dano básico (físico/none) via ActionResolver usando a Hitbox física
 func _perform_basic_attack() -> void:
@@ -140,52 +183,73 @@ func _perform_fire_ability() -> void:
 				debug_message_emitted.emit("Coral/Fogo: Nenhum alvo na cena!")
 
 func _spawn_melee_visual() -> void:
-	var slash = Line2D.new()
-	slash.width = 6.0
-	slash.default_color = Color(0.9, 0.9, 0.9, 0.8) # Cinza claro / Branco
-	
+	var slash = Polygon2D.new()
 	var dir = 1.0 if facing_right else -1.0
 	
-	# Desenha um arco de corte na frente do jogador correspondente à área da hitbox
-	slash.points = PackedVector2Array([
-		Vector2(0, -20),
-		Vector2(dir * 40, -10),
-		Vector2(dir * 50, 10),
-		Vector2(dir * 40, 30),
-		Vector2(0, 20)
+	# Pontos de uma meia-lua / crescente estilizada
+	var points = PackedVector2Array([
+		Vector2(0, -25),
+		Vector2(dir * 15, -20),
+		Vector2(dir * 35, -10),
+		Vector2(dir * 45, 0),
+		Vector2(dir * 35, 10),
+		Vector2(dir * 15, 20),
+		Vector2(0, 25),
+		Vector2(dir * 10, 15),
+		Vector2(dir * 25, 0),
+		Vector2(dir * 10, -15)
 	])
+	
+	slash.polygon = points
+	slash.color = Color(1.0, 1.0, 1.0, 0.9) # Começa branco brilhante
 	add_child(slash)
 	
 	var tween = create_tween()
-	tween.tween_property(slash, "modulate:a", 0.0, 0.12)
+	# Efeito de dissolver e dissipar
+	tween.tween_property(slash, "scale", Vector2(1.2, 1.2), 0.12)
+	tween.parallel().tween_property(slash, "color", Color(0.3, 0.8, 1.0, 0.0), 0.12) # Termina em azul cyan transparente
 	tween.tween_callback(slash.queue_free)
 
 func _spawn_fire_visual() -> void:
-	var fire = Line2D.new()
-	fire.width = 10.0
-	fire.default_color = Color(1.0, 0.35, 0.0, 0.95) # Laranja fogo vibrante
-	
 	var dir = 1.0 if facing_right else -1.0
 	
-	# Linha representando o raio de fogo correspondente ao alcance da FireAbilityHitbox (200px)
-	fire.points = PackedVector2Array([
-		Vector2(0, 0),
-		Vector2(dir * 200, 0)
-	])
-	add_child(fire)
+	# Beam Externo (Fogo Laranja/Vermelho)
+	var fire_outer = Line2D.new()
+	fire_outer.width = 16.0
+	fire_outer.default_color = Color(0.95, 0.2, 0.1, 0.8) # Vermelho-laranja
+	
+	# Beam Interno (Núcleo Quente Amarelo/Branco)
+	var fire_inner = Line2D.new()
+	fire_inner.width = 6.0
+	fire_inner.default_color = Color(1.0, 0.9, 0.3, 0.95) # Amarelo brilhante
+	
+	var points_outer = PackedVector2Array()
+	var points_inner = PackedVector2Array()
+	
+	# Cria 6 segmentos com leve perturbação para efeito de chama/energia
+	for i in range(6):
+		var x = dir * (200.0 / 5.0) * i
+		var y_offset = randf_range(-6.0, 6.0) if (i > 0 and i < 5) else 0.0
+		points_outer.append(Vector2(x, y_offset))
+		points_inner.append(Vector2(x, y_offset * 0.5))
+		
+	fire_outer.points = points_outer
+	fire_inner.points = points_inner
+	
+	add_child(fire_outer)
+	add_child(fire_inner)
 	
 	var tween = create_tween()
-	tween.tween_property(fire, "width", 0.0, 0.2)
-	tween.parallel().tween_property(fire, "modulate:a", 0.0, 0.2)
-	tween.tween_callback(fire.queue_free)
+	tween.tween_property(fire_outer, "width", 0.0, 0.22)
+	tween.parallel().tween_property(fire_inner, "width", 0.0, 0.22)
+	tween.parallel().tween_property(fire_outer, "modulate:a", 0.0, 0.22)
+	tween.parallel().tween_property(fire_inner, "modulate:a", 0.0, 0.22)
+	
+	tween.tween_callback(fire_outer.queue_free)
+	tween.tween_callback(fire_inner.queue_free)
 
 func _on_temporal_layer_changed(new_layer: String) -> void:
-	# Aguarda a atualização física síncrona (próximo frame físico)
-	await get_tree().physics_frame
-	
-	# Se o player estiver sobreposto com um colisor, realiza o fallback
-	if test_move(global_transform, Vector2.ZERO):
-		global_position = last_safe_position
-		velocity = Vector2.ZERO
-		EventBus.player_temporal_fallback.emit(last_safe_position)
-		print("[PlayerController] Travamento detectado. Reposicionado para fallback em: ", last_safe_position)
+	# Habilita verificação e define freeze de frames físicos para sincronização
+	_check_temporal_collision = true
+	_physics_freeze_frames = 2
+

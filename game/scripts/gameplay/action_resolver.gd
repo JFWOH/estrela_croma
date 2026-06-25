@@ -18,19 +18,25 @@ static func resolve_basic_attack(attacker: Node2D, target_group: String, attack_
 	var result = ActionResolutionResult.new()
 	var targets = attacker.get_tree().get_nodes_in_group(target_group)
 	
+	print("[ActionResolver] Contagem de alvos no grupo '", target_group, "': ", targets.size())
 	if targets.size() == 0:
 		result.error_code = "no_target"
 		return result
 		
 	# Verifica as áreas sobrepostas na física
 	var overlapping_areas = attack_hitbox.get_overlapping_areas()
+	print("[ActionResolver] Overlapping areas brutas: ", overlapping_areas)
 
 	# Filtra apenas por Hurtboxes válidas (ignorando a do próprio atacante)
 	var hurtboxes: Array = []
 	for area in overlapping_areas:
 		if area is Hurtbox:
-			if area.get_combatant_owner() != attacker:
+			var owner_node = area.get_combatant_owner()
+			print("[ActionResolver] Hurtbox detectada: ", area.name, " (Dono: ", owner_node.name if owner_node else "null", ")")
+			if owner_node != attacker:
 				hurtboxes.append(area)
+			else:
+				print("[ActionResolver] Filtro auto-acerto barrou a hurtbox do próprio atacante.")
 			
 	if hurtboxes.size() == 0:
 		result.error_code = "out_of_range"

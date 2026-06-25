@@ -49,6 +49,7 @@ func test_player_victory() -> void:
 	
 	# Simula derrota de Lysia
 	_controller._on_combatant_defeated("lysia")
+	await get_tree().create_timer(1.6).timeout
 	
 	assert_eq(_controller.active_duel_id, "", "Duelo deve ser limpo após derrota")
 	assert_eq(_controller.last_winner, "kael", "Kael deve ser o vencedor")
@@ -66,12 +67,14 @@ func test_player_victory_idempotent_reward() -> void:
 	# Primeiro duelo vence
 	_controller.start_duel("duel_1")
 	_controller._on_combatant_defeated("lysia")
+	await get_tree().create_timer(1.6).timeout
 	assert_eq(_controller.rivalry_state.rewards_granted.get("reward_lysia_defeated", false), true)
 	
 	# Segundo duelo vence
 	watch_signals(EventBus)
 	_controller.start_duel("duel_2")
 	_controller._on_combatant_defeated("lysia")
+	await get_tree().create_timer(1.6).timeout
 	
 	# A recompensa na segunda vez deve vir vazia no evento
 	assert_signal_emitted_with_parameters(EventBus, "duel_finished", ["kael", ""])
@@ -82,6 +85,7 @@ func test_player_defeat() -> void:
 	
 	# Simula derrota do Player
 	_controller._on_combatant_defeated("kael")
+	await get_tree().create_timer(1.6).timeout
 	
 	assert_eq(_controller.active_duel_id, "")
 	assert_eq(_controller.last_winner, "lysia", "Lysia deve ser a vencedora")

@@ -14,7 +14,7 @@ func _ready() -> void:
 	if EventBus.has_signal("combatant_defeated"):
 		EventBus.combatant_defeated.connect(_on_combatant_defeated)
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if active_duel_id != "":
 		return
 		
@@ -25,9 +25,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			var player = players[0]
 			var lysia = rivals[0]
 			var dist = player.global_position.distance_to(lysia.global_position)
-			# Distância limite de 120px correspondente ao raio de interação de Lysia
-			if dist <= 120.0:
+			print("[DuelController] Ação de interação recebida. Distância até Lysia: %.1fpx (Limite: 150px)" % dist)
+			# Distância limite um pouco maior (150px) para facilitar a ativação manual
+			if dist <= 150.0:
 				start_duel("sandbox_duel")
+			else:
+				print("[DuelController] Kael está longe demais para iniciar o duelo.")
 
 func start_duel(duel_id: String) -> void:
 	if active_duel_id != "":
@@ -91,7 +94,12 @@ func _on_combatant_defeated(combatant_id: String) -> void:
 	if active_duel_id == "":
 		return
 		
-	if combatant_id == "kael":
-		end_duel("lysia")
-	elif combatant_id == "lysia":
-		end_duel("kael")
+	var winner = "lysia" if combatant_id == "kael" else "kael"
+	
+	# Aguarda 1.5 segundos para a animação de derrota/deitado rodar na tela
+	# e para que o jogador veja a vida zerada na HUD antes de curar/finalizar
+	await get_tree().create_timer(1.5).timeout
+	
+	# Garante que o duelo ainda está ativo (não foi resetado/parado nesse intervalo)
+	if active_duel_id != "":
+		end_duel(winner)

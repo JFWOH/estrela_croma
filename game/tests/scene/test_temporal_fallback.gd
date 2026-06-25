@@ -12,6 +12,11 @@ func before_each() -> void:
 	add_child_autofree(_sandbox)
 	_player = _sandbox.get_node("Player")
 
+func after_each() -> void:
+	if is_instance_valid(_sandbox):
+		_sandbox.free()
+
+
 func test_player_temporal_fallback_on_collision() -> void:
 	# Define a posição inicial segura do player e garante que ela seja atualizada na física
 	var initial_safe_pos = Vector2(300, 628)
@@ -26,6 +31,7 @@ func test_player_temporal_fallback_on_collision() -> void:
 	# PastPlatform está posicionada em (500, 500) com tamanho 200x40.
 	# Posiciona o player exatamente no centro da plataforma para forçar a colisão
 	_player.global_position = Vector2(500, 500)
+	await get_tree().physics_frame
 	
 	watch_signals(EventBus)
 	

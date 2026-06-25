@@ -31,6 +31,22 @@ shape = SubResource("RectangleShape2D_body")
 
 [node name="HitboxesPivot" type="Node2D" parent="."]
 
+[node name="Visor" type="ColorRect" parent="HitboxesPivot"]
+offset_left = 6.0
+offset_top = -24.0
+offset_right = 22.0
+offset_bottom = -16.0
+color = Color(1.0, 0.1, 0.2, 1)
+
+[node name="SpearVisual" type="Polygon2D" parent="HitboxesPivot"]
+position = Vector2(0, 8)
+color = Color(0.5, 0.3, 0.1, 1)
+polygon = PackedVector2Array(0, -2, 50, -2, 50, 2, 0, 2)
+
+[node name="SpearTip" type="Polygon2D" parent="HitboxesPivot/SpearVisual"]
+color = Color(0.9, 0.1, 0.2, 1)
+polygon = PackedVector2Array(50, -6, 65, 0, 50, 6, 45, 0)
+
 [node name="BasicAttackHitbox" type="Area2D" parent="HitboxesPivot"]
 script = ExtResource("3_hitbox")
 
