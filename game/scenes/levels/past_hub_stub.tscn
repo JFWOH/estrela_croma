@@ -2,9 +2,19 @@
 
 [ext_resource type="Script" path="res://scripts/gameplay/past_hub_stub_controller.gd" id="1_past_stub"]
 [ext_resource type="PackedScene" uid="uid://c515v3x7y8g" path="res://scenes/characters/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/gameplay/temporal_object.gd" id="3_temporal_object"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(1280, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(200, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
+size = Vector2(80, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 720)
 
 [node name="PastHubStub" type="Node2D"]
 script = ExtResource("1_past_stub")
@@ -49,3 +59,71 @@ theme_override_font_sizes/font_size = 22
 text = "Explore o passado."
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="PlatformLeft" type="StaticBody2D" parent="."]
+position = Vector2(300, 530)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformLeft"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="ColorRect" type="ColorRect" parent="PlatformLeft"]
+offset_left = -100.0
+offset_top = -10.0
+offset_right = 100.0
+offset_bottom = 10.0
+color = Color(0.35, 0.25, 0.15, 1)
+
+[node name="PlatformRight" type="StaticBody2D" parent="."]
+position = Vector2(980, 530)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformRight"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="ColorRect" type="ColorRect" parent="PlatformRight"]
+offset_left = -100.0
+offset_top = -10.0
+offset_right = 100.0
+offset_bottom = 10.0
+color = Color(0.35, 0.25, 0.15, 1)
+
+[node name="TemporalPlatform" type="Node2D" parent="."]
+script = ExtResource("3_temporal_object")
+temporal_mode = "past_only"
+
+[node name="StaticBody2D" type="StaticBody2D" parent="TemporalPlatform"]
+position = Vector2(640, 600)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TemporalPlatform/StaticBody2D"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="ColorRect" type="ColorRect" parent="TemporalPlatform/StaticBody2D"]
+offset_left = -100.0
+offset_top = -10.0
+offset_right = 100.0
+offset_bottom = 10.0
+color = Color(0.18, 0.44, 0.35, 1)
+
+[node name="CoralTemplePortal" type="Area2D" parent="."]
+position = Vector2(1150, 610)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CoralTemplePortal"]
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="ColorRect" type="ColorRect" parent="CoralTemplePortal"]
+offset_left = -40.0
+offset_top = -50.0
+offset_right = 40.0
+offset_bottom = 50.0
+color = Color(0.2, 0.6, 0.8, 0.4)
+
+[node name="LeftWall" type="StaticBody2D" parent="."]
+position = Vector2(-20, 360)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="."]
+position = Vector2(1300, 360)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightWall"]
+shape = SubResource("RectangleShape2D_wall")

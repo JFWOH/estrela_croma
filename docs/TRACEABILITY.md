@@ -23,12 +23,12 @@
 | REQ-002 | Habilidade Coral/Fogo | ability_contract | unlock/execute/cooldown | Sim | Implementado (Domínio + Testes) |
 | REQ-003 | Combate base | combat_contract | dano/derrota/i-frame | Sim | Implementado (Domínio + Testes) |
 | REQ-004 | Rivalidade com Lysia | rivalry_contract | duelo/estado/recompensa | Sim | Implementado |
-| REQ-005 | Anomalia temporal | time_anomaly_contract | troca de camada | Sim | Implementado Parcialmente (Sandbox 0.5 + Temporal Incident Stub 0.8 + testes) |
+| REQ-005 | Anomalia temporal | time_anomaly_contract | troca de camada | Sim | Implementado (Sandbox 0.5 + Temporal platforms 0.9 + testes) |
 | REQ-006 | Input base | input_contract | ações/remap | Sim | Implementado (Sandbox 0.5 + Testes) |
 | REQ-007 | Acessibilidade mínima | accessibility_contract | settings/texto/cor | Sim | Parcial |
 | REQ-008 | Save/settings | save_game_contract | save/load/defaults | Sim | Parcial |
 | REQ-009 | Diálogo | dialogue_contract | sequência/condições | Sim | Implementado Parcialmente (Dialogue Sandbox 0.6 + refinos 0.7 + testes) |
-| REQ-010 | Cenas jogáveis | scene_contract | load/spawn/transition | Sim | Implementado Parcialmente (Festival Duel Micro-Loop 0.7 + Past Hub Stub 0.8 + testes) |
+| REQ-010 | Cenas jogáveis | scene_contract | load/spawn/transition | Sim | Implementado Parcialmente (Micro-Loop 0.7 + Past Hub Sandbox Foundation 0.9 + testes) |
 | REQ-011 | Controle de escopo | content_scope_contract | backlog vs MVP | Sim | Pendente |
 
 ## Regras de atualização
@@ -46,5 +46,6 @@
 * **Travamento de Input no Diálogo (Sprint 0.6.1)**: **Resolvido** o congelamento no primeiro diálogo mapeando tanto `keycode` quanto `physical_keycode` nas configurações de teclas do `SettingsService` (prevenindo falhas de remapeamento e layout de teclado no Godot), e adicionando teclas e ações de fallback no script do `DialogueBox` (`ui_accept`, `ui_select`, Enter, Space, E, clique esquerdo do mouse).
 * **Microloop de Diálogo e Prólogo (Sprint 0.7)**: **Resolvido** o fluxo de transição interativo do prólogo do festival para o duelo sandbox via portal de colisão `Area2D` com sinal `body_entered` após os diálogos de onboarding, atualização dos textos do duelo do tutorial (pré e pós-duelo), e inserção de flash de tela ciano síncrono como gancho/foreshadowing de anomalia temporal.
 * **Incidente Temporal e Past Hub Stub (Sprint 0.8)**: **Resolvidos** o foreshadowing pós-duelo com sequência estendida de 4 diálogos de incidente temporal, VFX de flash violeta e tremor de câmera seguidos por fade-to-black, com emissão do sinal `temporal_incident_triggered` no `EventBus` e transição direta para a cena placeholder `past_hub_stub.tscn`. A cena apresenta paleta quente, Kael posicionado com segurança, e objetivo "Explore o passado" ativado pós-diálogo introdutório. Para segurança de testes e estabilidade do GUT runner, a transição física é controlada via variável exportada `next_scene_path` e o callback usa weakref para evitar dereferenciamento de objetos liberados.
+* **Past Hub Sandbox Foundation (Sprint 0.9)**: **Resolvidos** a fundação navegável da cena do passado `past_hub_stub.tscn`, expandindo o chão, adicionando plataformas normais e uma plataforma temporal reativa (que se desativa automaticamente na camada `present_echo` e se ativa em `past` sob comando do `TemporalLayerController`). Além disso, foi implementado o portal visual para o Templo Coral como um trigger que, ao ser cruzado por Kael, congela síncronamente o input do player e dispara diálogos informando que a entrada está selada, liberando os controles do jogador logo após.
 
 
