@@ -1,12 +1,12 @@
-[gd_scene load_steps=7 format=3 uid="uid://f515v3x7y8j"]
+[gd_scene format=3 uid="uid://f515v3x7y8j"]
 
 [ext_resource type="PackedScene" uid="uid://c515v3x7y8g" path="res://scenes/characters/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://d515v3x7y8h" path="res://scenes/characters/dummy_target.tscn" id="2_dummy"]
 [ext_resource type="PackedScene" uid="uid://e515v3x7y8i" path="res://scenes/ui/debug_overlay.tscn" id="3_overlay"]
-[ext_resource type="Script" path="res://scripts/gameplay/temporal_object.gd" id="4_temporal_object"]
+[ext_resource type="Script" uid="uid://cdb2g7soo06pn" path="res://scripts/gameplay/temporal_object.gd" id="4_temporal_object"]
 [ext_resource type="PackedScene" uid="uid://b515v3x7y8f" path="res://scenes/characters/lysia_rival.tscn" id="5_lysia"]
-[ext_resource type="Script" path="res://scripts/gameplay/duel_controller.gd" id="6_duel_controller"]
-[ext_resource type="Script" path="res://scripts/ui/playable_sandbox.gd" id="7_sandbox_script"]
+[ext_resource type="Script" uid="uid://c40vrhlmpjv1f" path="res://scripts/gameplay/duel_controller.gd" id="6_duel_controller"]
+[ext_resource type="Script" uid="uid://bw02mdw0eyq1h" path="res://scripts/ui/playable_sandbox.gd" id="7_sandbox_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(1280, 40)
@@ -14,109 +14,112 @@ size = Vector2(1280, 40)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
 size = Vector2(200, 40)
 
-[node name="PlayableSandbox" type="Node2D"]
+[node name="PlayableSandbox" type="Node2D" unique_id=436699857]
 script = ExtResource("7_sandbox_script")
 
-[node name="TemporalModulate" type="CanvasModulate" parent="."]
+[node name="TemporalModulate" type="CanvasModulate" parent="." unique_id=1808223050]
 
-[node name="BackgroundLayer" type="CanvasLayer" parent="."]
+[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=1399455132]
 layer = -10
 
-[node name="Sky" type="ColorRect" parent="BackgroundLayer"]
+[node name="Sky" type="ColorRect" parent="BackgroundLayer" unique_id=226476230]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 1191.0
+offset_top = -390.0
+offset_right = 1191.0
+offset_bottom = -390.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.05, 0.05, 0.08, 1)
 
-[node name="Mountain1" type="Polygon2D" parent="BackgroundLayer"]
+[node name="Mountain1" type="Polygon2D" parent="BackgroundLayer" unique_id=982364768]
 color = Color(0.1, 0.08, 0.15, 1)
 polygon = PackedVector2Array(0, 720, 300, 450, 700, 720)
 
-[node name="Mountain2" type="Polygon2D" parent="BackgroundLayer"]
+[node name="Mountain2" type="Polygon2D" parent="BackgroundLayer" unique_id=949270916]
 color = Color(0.14, 0.11, 0.2, 1)
 polygon = PackedVector2Array(500, 720, 950, 400, 1280, 720)
 
-[node name="Floor" type="StaticBody2D" parent="."]
+[node name="Floor" type="StaticBody2D" parent="." unique_id=1156046123]
 position = Vector2(640, 680)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor" unique_id=1680213740]
 shape = SubResource("RectangleShape2D_floor")
 
-[node name="Polygon2D" type="Polygon2D" parent="Floor"]
+[node name="Polygon2D" type="Polygon2D" parent="Floor" unique_id=516302540]
 color = Color(0.24, 0.24, 0.28, 1)
 polygon = PackedVector2Array(-640, -20, 640, -20, 640, 20, -640, 20)
 
-[node name="TopLine" type="Line2D" parent="Floor"]
+[node name="TopLine" type="Line2D" parent="Floor" unique_id=2031083407]
 points = PackedVector2Array(-640, -20, 640, -20)
 width = 3.0
 default_color = Color(0.4, 0.4, 0.48, 1)
 
-[node name="ArenaDelimiterLeft" type="Line2D" parent="."]
+[node name="ArenaDelimiterLeft" type="Line2D" parent="." unique_id=1167883282]
 position = Vector2(850, 660)
 points = PackedVector2Array(0, 0, 0, 10)
 width = 4.0
 default_color = Color(0.9, 0.1, 0.3, 0.8)
 
-[node name="ArenaDelimiterRight" type="Line2D" parent="."]
+[node name="ArenaDelimiterRight" type="Line2D" parent="." unique_id=421612562]
 position = Vector2(1150, 660)
 points = PackedVector2Array(0, 0, 0, 10)
 width = 4.0
 default_color = Color(0.9, 0.1, 0.3, 0.8)
 
-[node name="PastPlatform" type="Node2D" parent="."]
+[node name="PastPlatform" type="Node2D" parent="." unique_id=276627174]
 position = Vector2(500, 500)
 script = ExtResource("4_temporal_object")
 temporal_mode = "past_only"
 
-[node name="StaticBody2D" type="StaticBody2D" parent="PastPlatform"]
+[node name="StaticBody2D" type="StaticBody2D" parent="PastPlatform" unique_id=1534072406]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PastPlatform/StaticBody2D"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PastPlatform/StaticBody2D" unique_id=227124506]
 shape = SubResource("RectangleShape2D_platform")
 
-[node name="ColorRect" type="ColorRect" parent="PastPlatform/StaticBody2D"]
+[node name="ColorRect" type="ColorRect" parent="PastPlatform/StaticBody2D" unique_id=1928199513]
 offset_left = -100.0
 offset_top = -20.0
 offset_right = 100.0
 offset_bottom = 20.0
 color = Color(0.85, 0.65, 0.25, 0.8)
 
-[node name="PresentPlatform" type="Node2D" parent="."]
+[node name="PresentPlatform" type="Node2D" parent="." unique_id=2043355514]
 position = Vector2(750, 400)
 script = ExtResource("4_temporal_object")
 temporal_mode = "present_echo_only"
 
-[node name="StaticBody2D" type="StaticBody2D" parent="PresentPlatform"]
+[node name="StaticBody2D" type="StaticBody2D" parent="PresentPlatform" unique_id=1841946687]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PresentPlatform/StaticBody2D"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PresentPlatform/StaticBody2D" unique_id=173292077]
 shape = SubResource("RectangleShape2D_platform")
 
-[node name="ColorRect" type="ColorRect" parent="PresentPlatform/StaticBody2D"]
+[node name="ColorRect" type="ColorRect" parent="PresentPlatform/StaticBody2D" unique_id=314192902]
 offset_left = -100.0
 offset_top = -20.0
 offset_right = 100.0
 offset_bottom = 20.0
 color = Color(0.25, 0.75, 0.95, 0.8)
 
-[node name="Player" parent="." groups=["player"] instance=ExtResource("1_player")]
+[node name="Player" parent="." unique_id=701319598 groups=["player"] instance=ExtResource("1_player")]
 position = Vector2(300, 628)
 
-[node name="Camera2D" type="Camera2D" parent="Player"]
+[node name="Camera2D" type="Camera2D" parent="Player" unique_id=331950636]
 limit_left = 0
-limit_right = 1280
 limit_top = 0
+limit_right = 1280
 limit_bottom = 720
 position_smoothing_enabled = true
-position_smoothing_speed = 5.0
 
-[node name="DummyTarget" parent="." instance=ExtResource("2_dummy")]
+[node name="DummyTarget" parent="." unique_id=688325105 instance=ExtResource("2_dummy")]
 position = Vector2(800, 628)
 
-[node name="DebugOverlay" parent="." instance=ExtResource("3_overlay")]
+[node name="DebugOverlay" parent="." unique_id=2053180511 instance=ExtResource("3_overlay")]
 
-[node name="DuelController" type="Node" parent="."]
+[node name="DuelController" type="Node" parent="." unique_id=402773106]
 script = ExtResource("6_duel_controller")
 
-[node name="LysiaRival" parent="." instance=ExtResource("5_lysia")]
+[node name="LysiaRival" parent="." unique_id=2093867908 instance=ExtResource("5_lysia")]
 position = Vector2(1000, 628)

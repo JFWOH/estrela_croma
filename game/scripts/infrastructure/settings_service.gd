@@ -148,6 +148,7 @@ func _update_godot_input_map(action_name: String, key_code: int) -> void:
 
 func _add_key_to_action(action_name: String, key_code: int) -> void:
 	var event = InputEventKey.new()
+	event.keycode = key_code as Key
 	event.physical_keycode = key_code as Key
 	InputMap.action_add_event(action_name, event)
 

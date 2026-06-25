@@ -12,6 +12,7 @@ func test_sandbox_duel_setup_and_interaction() -> void:
 	var player = sandbox.get_node("Player")
 	var lysia = sandbox.get_node("LysiaRival")
 	var controller = sandbox.get_node("DuelController")
+	controller.skip_dialogue = true
 	var overlay = sandbox.get_node("DebugOverlay")
 	
 	assert_not_null(player, "Player deve existir")
@@ -193,6 +194,7 @@ func test_natural_chase_and_attack_sandbox() -> void:
 	var player = sandbox.get_node("Player")
 	var lysia = sandbox.get_node("LysiaRival")
 	var controller = sandbox.get_node("DuelController")
+	controller.skip_dialogue = true
 	
 	# Colocamos o player e Lysia na arena de duelo
 	# Lysia começa em 1000. Colocamos o player a 120px à esquerda de Lysia

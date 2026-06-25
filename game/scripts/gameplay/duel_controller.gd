@@ -6,6 +6,8 @@ class_name DuelController
 var active_duel_id: String = ""
 var last_winner: String = "N/A"
 var rivalry_state: RivalryState
+var skip_dialogue: bool = false
+var _dialogue_active: bool = false
 
 func _ready() -> void:
 	add_to_group("duel_controller")
@@ -15,7 +17,7 @@ func _ready() -> void:
 		EventBus.combatant_defeated.connect(_on_combatant_defeated)
 
 func _input(event: InputEvent) -> void:
-	if active_duel_id != "":
+	if active_duel_id != "" or _dialogue_active:
 		return
 		
 	if event.is_action_pressed("interact"):
@@ -36,6 +38,12 @@ func start_duel(duel_id: String) -> void:
 	if active_duel_id != "":
 		return
 		
+	if not skip_dialogue:
+		_show_pre_duel_dialogue(duel_id)
+	else:
+		_start_duel_real(duel_id)
+
+func _start_duel_real(duel_id: String) -> void:
 	active_duel_id = duel_id
 	EventBus.duel_started.emit(duel_id)
 	print("[DuelController] Duelo iniciado: ", duel_id)
@@ -103,3 +111,50 @@ func _on_combatant_defeated(combatant_id: String) -> void:
 	# Garante que o duelo ainda está ativo (não foi resetado/parado nesse intervalo)
 	if active_duel_id != "":
 		end_duel(winner)
+		if not skip_dialogue:
+			_show_post_duel_dialogue(winner)
+
+func _show_dialogue(sequence: DialogueSequence) -> DialogueBox:
+	var box_scene = load("res://scenes/ui/dialogue_box.tscn")
+	if box_scene:
+		var box = box_scene.instantiate()
+		get_tree().root.add_child(box)
+		box.start_dialogue(sequence)
+		return box
+	return null
+
+func _show_pre_duel_dialogue(duel_id: String) -> void:
+	_dialogue_active = true
+	var l1 = DialogueLine.new("kael", "Dessa vez, sem juiz para culpar.")
+	var l2 = DialogueLine.new("lysia", "Vamos ver se sua vitória foi sorte.")
+	var seq = DialogueSequence.new([l1, l2], "pre_duel")
+	
+	var box = _show_dialogue(seq)
+	if box:
+		box.dialogue_completed.connect(func():
+			_dialogue_active = false
+			_start_duel_real(duel_id)
+		)
+	else:
+		_dialogue_active = false
+		_start_duel_real(duel_id)
+
+func _show_post_duel_dialogue(winner: String) -> void:
+	_dialogue_active = true
+	var l1: DialogueLine
+	var l2: DialogueLine
+	if winner == "kael":
+		l1 = DialogueLine.new("kael", "Você é rápida... mas eu estou aprendendo.")
+		l2 = DialogueLine.new("lysia", "Não se acostume com isso.")
+	else:
+		l1 = DialogueLine.new("lysia", "Eu disse que aquele ponto foi um erro.")
+		l2 = DialogueLine.new("kael", "Ainda não acabou.")
+		
+	var seq = DialogueSequence.new([l1, l2], "post_duel")
+	var box = _show_dialogue(seq)
+	if box:
+		box.dialogue_completed.connect(func():
+			_dialogue_active = false
+		)
+	else:
+		_dialogue_active = false

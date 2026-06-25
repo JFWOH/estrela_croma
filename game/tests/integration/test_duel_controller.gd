@@ -25,6 +25,7 @@ func before_each() -> void:
 	get_tree().root.add_child(_lysia)
 	
 	_controller = DuelController.new()
+	_controller.skip_dialogue = true
 	get_tree().root.add_child(_controller)
 
 func after_each() -> void:

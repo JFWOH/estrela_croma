@@ -15,6 +15,7 @@ var last_safe_position: Vector2 = Vector2.ZERO
 var _check_temporal_collision: bool = false
 var _physics_freeze_frames: int = 0
 var _is_dying: bool = false
+var _is_in_dialogue: bool = false
 
 @onready var hitboxes_pivot: Node2D = $HitboxesPivot
 @onready var basic_attack_hitbox: Area2D = $HitboxesPivot/BasicAttackHitbox
@@ -39,6 +40,10 @@ func _ready() -> void:
 	EventBus.temporal_layer_changed.connect(_on_temporal_layer_changed)
 	if EventBus.has_signal("combatant_defeated"):
 		EventBus.combatant_defeated.connect(_on_combatant_defeated)
+	if EventBus.has_signal("dialogue_started"):
+		EventBus.dialogue_started.connect(_on_dialogue_started)
+	if EventBus.has_signal("dialogue_finished"):
+		EventBus.dialogue_finished.connect(_on_dialogue_finished)
 
 func _physics_process(delta: float) -> void:
 	# Congelamento temporário para sincronização física deferred da transição temporal
@@ -61,7 +66,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
 
-	if combatant.is_defeated or _is_dying:
+	if combatant.is_defeated or _is_dying or _is_in_dialogue:
 		velocity.x = move_toward(velocity.x, 0.0, SPEED)
 		move_and_slide()
 		return
@@ -92,7 +97,7 @@ func _physics_process(delta: float) -> void:
 		last_safe_position = global_position
 
 func _input(event: InputEvent) -> void:
-	if combatant.is_defeated or _is_dying:
+	if combatant.is_defeated or _is_dying or _is_in_dialogue:
 		return
 	if event.is_action_pressed("attack_primary"):
 		_perform_basic_attack()
@@ -252,4 +257,11 @@ func _on_temporal_layer_changed(new_layer: String) -> void:
 	# Habilita verificação e define freeze de frames físicos para sincronização
 	_check_temporal_collision = true
 	_physics_freeze_frames = 2
+
+func _on_dialogue_started(_seq_id: String) -> void:
+	_is_in_dialogue = true
+	velocity = Vector2.ZERO
+
+func _on_dialogue_finished(_seq_id: String) -> void:
+	_is_in_dialogue = false
 

@@ -1,0 +1,40 @@
+[gd_scene format=3 uid="uid://c015v3x7y8e"]
+
+[ext_resource type="Script" path="res://scripts/gameplay/prologue_stub_controller.gd" id="1_stub"]
+[ext_resource type="PackedScene" uid="uid://c515v3x7y8g" path="res://scenes/characters/player.tscn" id="2_player"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1280, 40)
+
+[node name="FestivalPrologueStub" type="Node2D"]
+script = ExtResource("1_stub")
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.08, 0.05, 0.12, 1)
+
+[node name="BannerPlaceholder" type="Label" parent="Background"]
+layout_mode = 0
+offset_left = 440.0
+offset_top = 200.0
+offset_right = 840.0
+offset_bottom = 260.0
+theme_override_colors/font_color = Color(0.85, 0.65, 0.25, 0.5)
+theme_override_font_sizes/font_size = 32
+text = "Festival dos 30 Anos"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(640, 680)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="Polygon2D" type="Polygon2D" parent="Floor"]
+color = Color(0.15, 0.1, 0.2, 1)
+polygon = PackedVector2Array(-640, -20, 640, -20, 640, 20, -640, 20)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(300, 628)

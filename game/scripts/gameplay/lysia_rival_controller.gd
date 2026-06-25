@@ -10,6 +10,7 @@ var combatant: Combatant
 var is_ia_enabled: bool = false
 var last_attack_time: float = -9999.0
 var _is_dying: bool = false
+var _is_in_dialogue: bool = false
 
 @onready var hitboxes_pivot: Node2D = $HitboxesPivot
 @onready var basic_attack_hitbox: Area2D = $HitboxesPivot/BasicAttackHitbox
@@ -29,6 +30,10 @@ func _ready() -> void:
 	call_deferred("_find_player")
 	if EventBus.has_signal("combatant_defeated"):
 		EventBus.combatant_defeated.connect(_on_combatant_defeated)
+	if EventBus.has_signal("dialogue_started"):
+		EventBus.dialogue_started.connect(_on_dialogue_started)
+	if EventBus.has_signal("dialogue_finished"):
+		EventBus.dialogue_finished.connect(_on_dialogue_finished)
 	
 	# Cria label indicativo flutuante acima de Lysia para interatividade
 	_interaction_label = Label.new()
@@ -56,7 +61,7 @@ func _physics_process(delta: float) -> void:
 	# Atualiza a visibilidade do label de interação
 	if is_instance_valid(_interaction_label):
 		var show_label = false
-		if not combatant.is_defeated and is_instance_valid(_player):
+		if not combatant.is_defeated and is_instance_valid(_player) and not _is_in_dialogue:
 			var ctrl = get_tree().get_first_node_in_group("duel_controller")
 			if ctrl and ctrl.active_duel_id == "":
 				var dist = global_position.distance_to(_player.global_position)
@@ -64,7 +69,7 @@ func _physics_process(delta: float) -> void:
 					show_label = true
 		_interaction_label.visible = show_label
 				
-	if is_ia_enabled and is_instance_valid(_player) and not combatant.is_defeated and not _is_dying:
+	if is_ia_enabled and is_instance_valid(_player) and not combatant.is_defeated and not _is_dying and not _is_in_dialogue:
 		_process_ia(delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, SPEED)
@@ -172,3 +177,10 @@ func _spawn_slash_visual() -> void:
 	tween.tween_property(slash, "scale", Vector2(1.2, 1.2), 0.15)
 	tween.parallel().tween_property(slash, "color", Color(0.8, 0.1, 0.9, 0.0), 0.15) # Termina em roxo/violeta transparente
 	tween.tween_callback(slash.queue_free)
+
+func _on_dialogue_started(_seq_id: String) -> void:
+	_is_in_dialogue = true
+	velocity.x = 0.0
+
+func _on_dialogue_finished(_seq_id: String) -> void:
+	_is_in_dialogue = false
