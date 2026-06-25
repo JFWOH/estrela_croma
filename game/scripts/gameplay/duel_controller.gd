@@ -125,9 +125,10 @@ func _show_dialogue(sequence: DialogueSequence) -> DialogueBox:
 
 func _show_pre_duel_dialogue(duel_id: String) -> void:
 	_dialogue_active = true
-	var l1 = DialogueLine.new("kael", "Dessa vez, sem juiz para culpar.")
-	var l2 = DialogueLine.new("lysia", "Vamos ver se sua vitória foi sorte.")
-	var seq = DialogueSequence.new([l1, l2], "pre_duel")
+	var l1 = DialogueLine.new("lysia", "Então você chegou, aprendiz.")
+	var l2 = DialogueLine.new("kael", "Só espero conseguir acompanhar sua lança.")
+	var l3 = DialogueLine.new("lysia", "Tente não culpar o juiz quando perder.")
+	var seq = DialogueSequence.new([l1, l2, l3], "pre_duel")
 	
 	var box = _show_dialogue(seq)
 	if box:
@@ -143,18 +144,40 @@ func _show_post_duel_dialogue(winner: String) -> void:
 	_dialogue_active = true
 	var l1: DialogueLine
 	var l2: DialogueLine
+	var l3 = DialogueLine.new("narrator", "Por um instante, as luzes do festival tremulam em tons impossíveis.")
+	
 	if winner == "kael":
-		l1 = DialogueLine.new("kael", "Você é rápida... mas eu estou aprendendo.")
-		l2 = DialogueLine.new("lysia", "Não se acostume com isso.")
+		l1 = DialogueLine.new("lysia", "Hmph. Foi por pouco.")
+		l2 = DialogueLine.new("kael", "Foi um bom duelo.")
 	else:
-		l1 = DialogueLine.new("lysia", "Eu disse que aquele ponto foi um erro.")
-		l2 = DialogueLine.new("kael", "Ainda não acabou.")
+		l1 = DialogueLine.new("lysia", "Eu disse que você ainda não estava pronto.")
+		l2 = DialogueLine.new("kael", "Certo... preciso treinar mais.")
 		
-	var seq = DialogueSequence.new([l1, l2], "post_duel")
+	var seq = DialogueSequence.new([l1, l2, l3], "post_duel")
 	var box = _show_dialogue(seq)
 	if box:
 		box.dialogue_completed.connect(func():
 			_dialogue_active = false
+			_trigger_temporal_flash()
 		)
 	else:
 		_dialogue_active = false
+		_trigger_temporal_flash()
+
+func _trigger_temporal_flash() -> void:
+	var canvas = CanvasLayer.new()
+	canvas.layer = 100 # Garante topo absoluto sobre o viewport
+	
+	var rect = ColorRect.new()
+	rect.color = Color(0.0, 0.9, 0.9, 0.0) # Ciano transparente
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	canvas.add_child(rect)
+	
+	get_tree().root.add_child(canvas)
+	
+	var tween = canvas.create_tween()
+	# Efeito flash rápido e fade out
+	tween.tween_property(rect, "color:a", 0.45, 0.15)
+	tween.tween_property(rect, "color:a", 0.0, 0.5)
+	tween.tween_callback(canvas.queue_free)
+

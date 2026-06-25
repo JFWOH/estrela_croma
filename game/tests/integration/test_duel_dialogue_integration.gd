@@ -55,15 +55,18 @@ func test_duel_pre_dialogue_flow() -> void:
 			break
 	assert_not_null(dialogue_box, "A caixa de diálogo deve ser criada e adicionada à raiz")
 	
-	# Simula o avanço do diálogo (são 2 linhas)
+	# Simula o avanço do diálogo (são 3 linhas)
 	var interact_event = InputEventAction.new()
 	interact_event.action = "interact"
 	interact_event.pressed = true
 	
-	dialogue_box._input(interact_event) # Avança primeira linha
+	dialogue_box._input(interact_event) # Avança para a segunda linha (Kael)
 	assert_eq(_controller.active_duel_id, "", "Ainda não deve iniciar")
 	
-	dialogue_box._input(interact_event) # Avança segunda linha e fecha
+	dialogue_box._input(interact_event) # Avança para a terceira linha (Lysia)
+	assert_eq(_controller.active_duel_id, "", "Ainda não deve iniciar")
+	
+	dialogue_box._input(interact_event) # Avança final e fecha
 	
 	# Aguarda frames de exclusão diferida
 	await get_tree().physics_frame
@@ -102,8 +105,35 @@ func test_duel_post_dialogue_flow_on_victory() -> void:
 			break
 	assert_not_null(dialogue_box, "A caixa de diálogo pós-duelo deve ser instanciada")
 	
-	# Confirma que é a sequência pós-duelo (Kael venceu, então ele deve começar falando)
-	assert_eq(dialogue_box.speaker_label.text, "Kael")
+	# Confirma que é a sequência pós-duelo (Lysia fala primeiro na vitória do Kael)
+	assert_eq(dialogue_box.speaker_label.text, "Lysia")
+	
+	# Simula o avanço das 3 linhas do pós-duelo
+	var interact_event = InputEventAction.new()
+	interact_event.action = "interact"
+	interact_event.pressed = true
+	
+	dialogue_box._input(interact_event) # Avança para Kael
+	dialogue_box._input(interact_event) # Avança para o Narrador
+	dialogue_box._input(interact_event) # Fecha e dispara o flash
+	
+	await get_tree().physics_frame
+	
+	# Verifica se o flash CanvasLayer foi instanciado na raiz
+	var flash_canvas = null
+	for child in get_tree().root.get_children():
+		if child is CanvasLayer and child != dialogue_box:
+			# Procura um ColorRect ciano dentro do CanvasLayer
+			for subchild in child.get_children():
+				if subchild is ColorRect and subchild.color.r == 0.0 and subchild.color.g > 0.8:
+					flash_canvas = child
+					break
+	assert_not_null(flash_canvas, "O CanvasLayer de flash temporal deve ser criado")
+	
+	# Limpa o flash se ainda estiver ativo para não poluir
+	if is_instance_valid(flash_canvas):
+		flash_canvas.free()
+
 
 func test_skip_dialogue_bypass() -> void:
 	_controller.skip_dialogue = true

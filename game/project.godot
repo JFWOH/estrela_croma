@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Estrela Croma: Festival dos 30 Anos"
-run/main_scene="uid://f515v3x7y8j"
+run/main_scene="res://scenes/levels/festival_prologue_stub.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
