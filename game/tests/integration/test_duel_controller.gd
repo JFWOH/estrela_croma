@@ -26,6 +26,7 @@ func before_each() -> void:
 	
 	_controller = DuelController.new()
 	_controller.skip_dialogue = true
+	_controller.next_scene_path = ""
 	get_tree().root.add_child(_controller)
 
 func after_each() -> void:

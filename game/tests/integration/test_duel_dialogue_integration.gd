@@ -24,6 +24,7 @@ func before_each() -> void:
 	get_tree().root.add_child(_lysia)
 	
 	_controller = DuelController.new()
+	_controller.next_scene_path = ""
 	get_tree().root.add_child(_controller)
 
 func after_each() -> void:
@@ -115,17 +116,36 @@ func test_duel_post_dialogue_flow_on_victory() -> void:
 	
 	dialogue_box._input(interact_event) # Avança para Kael
 	dialogue_box._input(interact_event) # Avança para o Narrador
-	dialogue_box._input(interact_event) # Fecha e dispara o flash
+	dialogue_box._input(interact_event) # Fecha a primeira sequência
 	
+	# Aguarda frames para processar o fechamento e a criação do diálogo do incidente
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	
+	var incident_box = null
+	for child in get_tree().root.get_children():
+		if child is DialogueBox and child != dialogue_box:
+			incident_box = child
+			break
+	assert_not_null(incident_box, "A caixa de diálogo do incidente temporal deve ser instanciada")
+	assert_eq(incident_box.speaker_label.text, "Narrator")
+	
+	# Avança as 4 falas da sequência de incidente
+	incident_box._input(interact_event) # Avança para Narrador (segunda fala)
+	incident_box._input(interact_event) # Avança para Kael
+	incident_box._input(interact_event) # Avança para Lysia
+	incident_box._input(interact_event) # Fecha e dispara os efeitos do incidente
+	
+	await get_tree().physics_frame
 	await get_tree().physics_frame
 	
 	# Verifica se o flash CanvasLayer foi instanciado na raiz
 	var flash_canvas = null
 	for child in get_tree().root.get_children():
-		if child is CanvasLayer and child != dialogue_box:
-			# Procura um ColorRect ciano dentro do CanvasLayer
+		if child is CanvasLayer and child != dialogue_box and child != incident_box:
+			# Procura um ColorRect dentro do CanvasLayer
 			for subchild in child.get_children():
-				if subchild is ColorRect and subchild.color.r == 0.0 and subchild.color.g > 0.8:
+				if subchild is ColorRect:
 					flash_canvas = child
 					break
 	assert_not_null(flash_canvas, "O CanvasLayer de flash temporal deve ser criado")

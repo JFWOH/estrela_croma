@@ -13,6 +13,7 @@ func test_sandbox_duel_setup_and_interaction() -> void:
 	var lysia = sandbox.get_node("LysiaRival")
 	var controller = sandbox.get_node("DuelController")
 	controller.skip_dialogue = true
+	controller.next_scene_path = ""
 	var overlay = sandbox.get_node("DebugOverlay")
 	
 	assert_not_null(player, "Player deve existir")
@@ -140,8 +141,8 @@ func test_sandbox_duel_setup_and_interaction() -> void:
 	# Valida a emissão do sinal de derrota pelo EventBus
 	assert_signal_emitted_with_parameters(EventBus, "combatant_defeated", ["lysia"])
 	
-	# Aguarda o atraso de finalização de duelo (1.5s + margem)
-	await get_tree().create_timer(1.6).timeout
+	# Aguarda o atraso de finalização de duelo e os efeitos do incidente (1.5s + 1.05s + margem)
+	await get_tree().create_timer(2.7).timeout
 	
 	# Como Lysia foi derrotada, o duelo finalizou e ela foi restaurada
 	# E como Kael continua perto dela (50px), o prompt de interação deve reaparecer
@@ -171,8 +172,8 @@ func test_sandbox_duel_setup_and_interaction() -> void:
 	# Valida a emissão do sinal de derrota do player pelo EventBus
 	assert_signal_emitted_with_parameters(EventBus, "combatant_defeated", ["kael"])
 	
-	# Aguarda a assincronicidade da derrota
-	await get_tree().create_timer(1.6).timeout
+	# Aguarda a assincronicidade da derrota e os efeitos do incidente (1.5s + 1.05s + margem)
+	await get_tree().create_timer(2.7).timeout
 	
 	# Como Kael foi derrotado, o duelo finalizou, Lysia foi declarada vencedora e ambos os HPs foram resetados
 	assert_eq(controller.active_duel_id, "", "O duelo deve estar inativo após a derrota de Kael")
@@ -195,6 +196,7 @@ func test_natural_chase_and_attack_sandbox() -> void:
 	var lysia = sandbox.get_node("LysiaRival")
 	var controller = sandbox.get_node("DuelController")
 	controller.skip_dialogue = true
+	controller.next_scene_path = ""
 	
 	# Colocamos o player e Lysia na arena de duelo
 	# Lysia começa em 1000. Colocamos o player a 120px à esquerda de Lysia

@@ -27,4 +27,5 @@ signal scene_transition_completed(to_scene: String)
 # --- Sinais de Anomalia Temporal (time_anomaly_contract) ---
 signal temporal_layer_changed(new_layer: String)
 signal player_temporal_fallback(fallback_position: Vector2)
+signal temporal_incident_triggered()
 

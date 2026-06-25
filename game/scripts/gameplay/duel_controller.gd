@@ -8,6 +8,7 @@ var last_winner: String = "N/A"
 var rivalry_state: RivalryState
 var skip_dialogue: bool = false
 var _dialogue_active: bool = false
+@export var next_scene_path: String = "res://scenes/levels/past_hub_stub.tscn"
 
 func _ready() -> void:
 	add_to_group("duel_controller")
@@ -113,6 +114,8 @@ func _on_combatant_defeated(combatant_id: String) -> void:
 		end_duel(winner)
 		if not skip_dialogue:
 			_show_post_duel_dialogue(winner)
+		else:
+			_trigger_temporal_incident()
 
 func _show_dialogue(sequence: DialogueSequence) -> DialogueBox:
 	var box_scene = load("res://scenes/ui/dialogue_box.tscn")
@@ -158,26 +161,92 @@ func _show_post_duel_dialogue(winner: String) -> void:
 	if box:
 		box.dialogue_completed.connect(func():
 			_dialogue_active = false
-			_trigger_temporal_flash()
+			_trigger_temporal_incident()
 		)
 	else:
 		_dialogue_active = false
-		_trigger_temporal_flash()
+		_trigger_temporal_incident()
 
-func _trigger_temporal_flash() -> void:
+func _trigger_temporal_incident() -> void:
+	_dialogue_active = true
+	if not skip_dialogue:
+		var l1 = DialogueLine.new("narrator", "As luzes tremem outra vez.")
+		var l2 = DialogueLine.new("narrator", "Por um instante, o festival parece... antigo.")
+		var l3 = DialogueLine.new("kael", "Lysia, você viu isso?")
+		var l4 = DialogueLine.new("lysia", "Vi. E não gostei.")
+		var seq = DialogueSequence.new([l1, l2, l3, l4], "temporal_incident")
+		
+		var box = _show_dialogue(seq)
+		if box:
+			box.dialogue_completed.connect(func():
+				_run_incident_effects()
+			)
+		else:
+			_run_incident_effects()
+	else:
+		_run_incident_effects()
+
+func _run_incident_effects() -> void:
 	var canvas = CanvasLayer.new()
-	canvas.layer = 100 # Garante topo absoluto sobre o viewport
+	canvas.layer = 100 # Garante topo absoluto
 	
-	var rect = ColorRect.new()
-	rect.color = Color(0.0, 0.9, 0.9, 0.0) # Ciano transparente
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	canvas.add_child(rect)
+	var flash_rect = ColorRect.new()
+	flash_rect.color = Color(0.5, 0.0, 0.9, 0.0) # Violeta/roxo elétrico para o flash temporal
+	flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	canvas.add_child(flash_rect)
+	
+	var fade_rect = ColorRect.new()
+	fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	canvas.add_child(fade_rect)
 	
 	get_tree().root.add_child(canvas)
 	
+	# Tenta encontrar a Camera2D para aplicar tremor
+	var camera: Camera2D = null
+	var cameras = get_tree().get_nodes_in_group("camera")
+	if cameras.size() > 0:
+		camera = cameras[0] as Camera2D
+	else:
+		var players = get_tree().get_nodes_in_group("player")
+		if players.size() > 0:
+			for child in players[0].get_children():
+				if child is Camera2D:
+					camera = child
+					break
+	
+	var original_offset = Vector2.ZERO
+	if camera:
+		original_offset = camera.offset
+		
 	var tween = canvas.create_tween()
-	# Efeito flash rápido e fade out
-	tween.tween_property(rect, "color:a", 0.45, 0.15)
-	tween.tween_property(rect, "color:a", 0.0, 0.5)
-	tween.tween_callback(canvas.queue_free)
+	
+	# Efeito de flash temporal (subida rápida e queda gradual)
+	tween.tween_property(flash_rect, "color:a", 0.7, 0.15)
+	
+	# Tremor da câmera durante a perturbação
+	if camera:
+		for i in range(8):
+			var shake_offset = Vector2(randf_range(-10.0, 10.0), randf_range(-10.0, 10.0))
+			tween.tween_property(camera, "offset", shake_offset, 0.05)
+		tween.tween_property(camera, "offset", original_offset, 0.05)
+	
+	# Fade-to-black e desvanecimento do flash
+	tween.tween_property(flash_rect, "color:a", 0.0, 0.3)
+	tween.parallel().tween_property(fade_rect, "color:a", 1.0, 0.5)
+	
+	# Finalização e transição de cena
+	var path = next_scene_path
+	var self_weak = weakref(self)
+	tween.tween_callback(func():
+		var controller = self_weak.get_ref()
+		if controller:
+			controller._dialogue_active = false
+		EventBus.temporal_incident_triggered.emit()
+		if path != "":
+			var tree = Engine.get_main_loop() as SceneTree
+			if tree:
+				tree.change_scene_to_file(path)
+		canvas.queue_free()
+	)
 
